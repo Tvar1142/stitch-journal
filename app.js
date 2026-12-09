@@ -1,4 +1,4 @@
-import { readPhoto, drawCross, drawOutline } from './patterns.js';
+import { readPhoto, drawCross, drawOutline } from './patterns.js?v=3';
 
 const $ = selector => document.querySelector(selector);
 const samples = [
@@ -212,6 +212,22 @@ const mode = $('#mode');
 const chart = $('#chart');
 const design = $('#design-preview');
 const result = $('#result');
+const sourceInput = $('#source');
+const originalPreview = $('#original-preview');
+const comparison = $('#comparison');
+const designFigure = $('#design-figure');
+const placeholder = $('#placeholder');
+let sourceUrl;
+
+sourceInput.addEventListener('change', () => {
+  if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+  const file = sourceInput.files[0];
+  sourceUrl = file ? URL.createObjectURL(file) : undefined;
+  if (sourceUrl) originalPreview.src = sourceUrl;
+  else originalPreview.removeAttribute('src');
+  comparison.hidden = !sourceUrl;
+  placeholder.hidden = Boolean(sourceUrl);
+});
 mode.addEventListener('change', () => {
   const outline = mode.value === 'outline';
   $('#cross-settings').hidden = outline;
@@ -223,7 +239,7 @@ form.addEventListener('input', () => {
   generated = undefined;
   resetExport(result);
   $('#result').hidden = true;
-  $('#placeholder').hidden = false;
+  designFigure.hidden = true;
   $('#pattern-error').textContent = '';
 });
 form.addEventListener('submit', async event => {
@@ -237,16 +253,12 @@ form.addEventListener('submit', async event => {
   submit.disabled = true;
   $('#pattern-error').textContent = '';
   try {
-    const [original, source] = await Promise.all([
-      readPhoto(file, 700, 850),
-      readPhoto(file, outline ? 700 : width, outline ? 850 : 150, !outline),
-    ]);
+    const source = await readPhoto(file, outline ? 700 : width, outline ? 850 : 150, !outline);
     if (file !== $('#source').files[0] || outline !== (mode.value === 'outline')
       || width !== $('#width').valueAsNumber || colors !== $('#colors').valueAsNumber
       || sensitivity !== $('#sensitivity').valueAsNumber) return;
     const legend = $('#legend');
     legend.replaceChildren();
-    $('#original-preview').src = original.toDataURL('image/jpeg', .85);
     $('#chart-details').hidden = outline;
     $('#chart-details').open = false;
     design.classList.toggle('pixelated', !outline);
@@ -271,7 +283,7 @@ form.addEventListener('submit', async event => {
       photos: [],
     };
     $('#result').hidden = false;
-    $('#placeholder').hidden = true;
+    designFigure.hidden = false;
   } catch {
     $('#pattern-error').textContent = 'This photo could not be opened. Try a JPG, PNG, or WebP image.';
   } finally {

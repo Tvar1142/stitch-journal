@@ -1,11 +1,11 @@
 const base = self.registration.scope;
 const cachePrefix = `stitch-journal:${base}:`;
-const cacheName = `${cachePrefix}2`;
+const cacheName = `${cachePrefix}3`;
 const files = [
   './index.html',
-  './styles.css',
-  './app.js',
-  './patterns.js',
+  './styles.css?v=3',
+  './app.js?v=3',
+  './patterns.js?v=3',
   './manifest.webmanifest',
   './assets/wildflowers.jpg',
   './assets/fern.jpg',
@@ -16,7 +16,7 @@ const files = [
 const entry = files[0];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -38,6 +38,15 @@ self.addEventListener('fetch', event => {
   if (!entryNavigation && !files.includes(request.url)) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    return (await cache.match(entryNavigation ? entry : request)) || fetch(request);
+    if (entryNavigation) {
+      try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response.ok) return response;
+      } catch {
+        // Fall back to the installed copy when offline.
+      }
+      return (await cache.match(entry)) || Response.error();
+    }
+    return (await cache.match(request)) || fetch(request);
   })());
 });
