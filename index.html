@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#394a34">
+<title>Stitch Journal</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="icon" href="./assets/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<header class="top"><div class="shell nav"><a href="#projects" class="brand"><span class="brand-icon" aria-hidden="true">✳</span> Stitch Journal</a><nav aria-label="Main navigation"><a href="#projects">Projects</a><a href="#studio">Pattern Studio</a></nav></div></header>
+<main class="shell">
+<section id="projects" class="page">
+  <div class="hero">
+    <div class="hero-copy"><div class="kicker">YOUR EMBROIDERY JOURNAL</div><h1>Good things<br>take <em>stitching.</em></h1><p>Keep track of what’s in your hoop and turn favorite photos into patterns of your own.</p><div class="actions"><button class="primary" id="new-project">＋ New project</button><a class="secondary" href="#studio">Make a pattern <span aria-hidden="true">↗</span></a></div></div>
+    <div class="hero-image" role="img" aria-label="A hoop of embroidered wildflowers"></div>
+  </div>
+  <section class="gallery" aria-labelledby="gallery-title"><div class="gallery-head"><h2 id="gallery-title">My projects</h2><div class="filters" aria-label="Filter projects"><button data-filter="All">All</button><button data-filter="In progress">In progress</button><button data-filter="Finished">Finished</button></div></div><div id="cards" class="cards"></div></section>
+</section>
+<section id="studio" class="page" hidden>
+  <div class="studio-intro"><div class="kicker">PHOTO TO PATTERN</div><h1>Pattern <em>Studio</em></h1><p>Choose a photo or drawing, then simplify it into a stitch chart or a tracing template.</p></div>
+  <div class="studio-grid">
+    <form id="pattern-form" class="panel">
+      <label class="upload">Choose a photo<input id="source" type="file" accept="image/*" required></label>
+      <label>Pattern type<select id="mode"><option value="cross">Counted cross-stitch</option><option value="outline">Embroidery outline</option></select></label>
+      <div id="cross-settings"><label>Width in stitches<input id="width" type="number" min="12" max="100" value="40" required></label><label>Thread colors<input id="colors" type="number" min="2" max="16" value="6" required></label></div>
+      <label id="outline-settings" hidden>Outline sensitivity <input type="range" id="sensitivity" min="1" max="100" value="54"></label>
+      <button class="primary" type="submit">Generate pattern</button><p id="pattern-error" class="error" role="status"></p>
+    </form>
+    <section class="panel preview" aria-labelledby="preview-title"><h2 id="preview-title">Pattern preview</h2><p id="placeholder">Your pattern will appear here.</p><div id="result" hidden><p id="dimensions"></p><div class="canvas-wrap"><canvas id="chart" aria-label="Generated embroidery pattern"></canvas></div><div id="legend"></div><div class="actions"><button id="save-pattern" class="primary">Save as project</button><button id="download" class="secondary">Download PNG</button></div></div></section>
+  </div>
+</section>
+</main>
+<footer class="shell">Stitch Journal <span>✳</span></footer>
+<dialog id="project-dialog"><form id="project-form" class="project-form"><div class="dialog-head"><h2 id="dialog-title">New project</h2><button type="button" class="close" aria-label="Close project">×</button></div>
+<label>Project name<input name="name" maxlength="80" required></label>
+<label>Technique<select name="type"><option>Counted cross-stitch</option><option>Embroidery outline</option><option>Other embroidery</option></select></label>
+<label>Progress (%)<input name="progress" type="number" min="0" max="100" value="0" required></label>
+<label>Notes<textarea name="notes" rows="3" placeholder="Thread colors, next steps, or where you left off"></textarea></label>
+<label>Add a progress photo<input name="photo" type="file" accept="image/*"></label>
+<div id="project-photos"></div><button type="button" class="secondary" id="project-pattern" hidden>Download saved pattern</button>
+<p id="project-error" class="error" role="status"></p>
+<button class="primary" type="submit">Save project</button></form></dialog>
+</body>
+</html>
