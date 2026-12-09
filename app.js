@@ -1,4 +1,4 @@
-import { readPhoto, drawCross, drawOutline } from './patterns.js?v=3';
+import { readPhoto, drawCross, drawOutline } from './patterns.js?v=4';
 
 const $ = selector => document.querySelector(selector);
 const samples = [
@@ -139,6 +139,7 @@ function resetExport(section) {
   const link = fallback.querySelector('a');
   if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
   link.removeAttribute('href');
+  fallback.querySelector('img').removeAttribute('src');
   fallback.hidden = true;
 }
 
@@ -146,6 +147,13 @@ async function savePng(data, name, section) {
   resetExport(section);
   const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), char => char.charCodeAt(0));
   const file = new File([bytes], `${name || 'pattern'}.png`, { type: 'image/png' });
+  const url = URL.createObjectURL(file);
+  const fallback = section.querySelector('.export-help');
+  const link = fallback.querySelector('a');
+  link.href = url;
+  link.download = file.name;
+  fallback.querySelector('img').src = url;
+  fallback.hidden = false;
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -154,16 +162,7 @@ async function savePng(data, name, section) {
       if (error.name === 'AbortError') return;
     }
   }
-  const url = URL.createObjectURL(file);
-  const fallback = section.querySelector('.export-help');
-  fallback.querySelector('a').href = url;
-  fallback.hidden = false;
-  const link = element('a');
-  link.href = url;
-  link.download = file.name;
-  document.body.append(link);
   link.click();
-  link.remove();
 }
 
 $('#new-project').addEventListener('click', () => editProject());
@@ -294,7 +293,7 @@ $('#save-pattern').addEventListener('click', () => editProject(generated, true))
 $('#download').addEventListener('click', () => savePng(generated.pattern, generated.name, result));
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(error => {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(error => {
     console.warn('Offline access could not be enabled.', error);
   });
 }

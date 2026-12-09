@@ -1,11 +1,12 @@
 const base = self.registration.scope;
 const cachePrefix = `stitch-journal:${base}:`;
-const cacheName = `${cachePrefix}3`;
+const version = 4;
+const cacheName = `${cachePrefix}${version}`;
 const files = [
   './index.html',
-  './styles.css?v=3',
-  './app.js?v=3',
-  './patterns.js?v=3',
+  './styles.css?v=4',
+  './app.js?v=4',
+  './patterns.js?v=4',
   './manifest.webmanifest',
   './assets/wildflowers.jpg',
   './assets/fern.jpg',
@@ -27,6 +28,10 @@ self.addEventListener('activate', event => {
       .map(key => caches.delete(key)));
     await self.clients.claim();
   })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'app-version') event.ports[0]?.postMessage({ version });
 });
 
 self.addEventListener('fetch', event => {

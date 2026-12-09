@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refresh Stitch Journal</title>
+<link rel="stylesheet" href="./styles.css?v=4">
+<script type="module">
+  const status = document.querySelector('#status');
+  const studio = './?updated=4#studio';
+  const workers = navigator.serviceWorker;
+
+  function checkActiveVersion() {
+    const controller = workers.controller;
+    if (!controller) return;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = ({ data }) => {
+      channel.port1.close();
+      if (data.version >= 4) location.replace(studio);
+    };
+    controller.postMessage({ type: 'app-version' }, [channel.port2]);
+    setTimeout(() => channel.port1.close(), 2000);
+  }
+
+  async function refresh() {
+    if (!workers) {
+      location.replace(studio);
+      return;
+    }
+    workers.addEventListener('controllerchange', checkActiveVersion);
+    checkActiveVersion();
+    try {
+      const registration = await workers.register('./sw.js', { updateViaCache: 'none' });
+      await registration.update();
+      checkActiveVersion();
+    } catch {
+      status.textContent = 'The update could not download. Check your connection and reload this page.';
+    }
+  }
+
+  setTimeout(() => {
+    if (status.textContent === 'Downloading the latest version…') {
+      status.textContent = 'The update is taking longer than expected. Reload this page to try again.';
+    }
+  }, 15000);
+  refresh();
+</script>
+</head>
+<body>
+<main class="shell studio-intro">
+  <h1>Updating Stitch Journal</h1>
+  <p id="status" role="status">Downloading the latest version…</p>
+</main>
+</body>
+</html>
