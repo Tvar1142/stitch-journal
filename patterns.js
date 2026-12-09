@@ -265,32 +265,103 @@ export function drawCross(source, chart, count, preview, paletteOverride) {
   };
 }
 
-export function drawOutline(source, chart, sensitivity) {
-  const { width, height } = source;
-  chart.width = width;
-  chart.height = height;
-  const ctx = chart.getContext('2d');
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, width, height);
-  ctx.filter = 'blur(1.2px)';
-  ctx.drawImage(source, 0, 0);
-  ctx.filter = 'none';
+function smoothOutline(gray, width, height, radius) {
+  const temp = new Float32Array(gray.length);
+  const size = 2 * radius + 1;
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    let sum = 0;
+    for (let x = -radius; x <= radius; x++) sum += gray[row + clamp(x, 0, width - 1)];
+    for (let x = 0; x < width; x++) {
+      temp[row + x] = sum / size;
+      sum += gray[row + Math.min(width - 1, x + radius + 1)] - gray[row + Math.max(0, x - radius)];
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    let sum = 0;
+    for (let y = -radius; y <= radius; y++) sum += temp[clamp(y, 0, height - 1) * width + x];
+    for (let y = 0; y < height; y++) {
+      gray[y * width + x] = sum / size;
+      sum += temp[Math.min(height - 1, y + radius + 1) * width + x] - temp[Math.max(0, y - radius) * width + x];
+    }
+  }
+}
+
+function traceEdges(gray, width, height, detail) {
+  const strength = new Float32Array(gray.length);
+  const direction = new Int8Array(gray.length);
+  const offsets = [1, width + 1, width, width - 1];
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const i = y * width + x;
+      const dx = gray[i + 1] - gray[i - 1];
+      const dy = gray[i + width] - gray[i - width];
+      strength[i] = Math.hypot(dx, dy);
+      direction[i] = (Math.round(Math.atan2(dy, dx) * 4 / Math.PI) + 4) % 4;
+    }
+  }
+  const weak = 3.6 - 1.8 * detail;
+  const strong = 13 - 6 * detail;
+  const candidates = new Uint8Array(gray.length);
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const i = y * width + x;
+      const offset = offsets[direction[i]];
+      const value = strength[i];
+      if (value >= weak && value >= strength[i - offset] && value > strength[i + offset]) {
+        candidates[i] = value >= strong ? 2 : 1;
+      }
+    }
+  }
+
+  const edges = new Uint8Array(gray.length);
+  const neighbors = [-width - 1, -width, -width + 1, -1, 1, width - 1, width, width + 1];
+  const minimum = Math.max(5, Math.round(Math.max(width, height) * (.065 - .045 * detail)));
+  const group = [];
+  for (let i = 0; i < candidates.length; i++) {
+    // Grow each contour from a strong edge through connected weaker edges.
+    if (candidates[i] !== 2) continue;
+    group.length = 0;
+    group.push(i);
+    candidates[i] = 0;
+    for (let j = 0; j < group.length; j++) {
+      for (const step of neighbors) {
+        const next = group[j] + step;
+        if (!candidates[next]) continue;
+        candidates[next] = 0;
+        group.push(next);
+      }
+    }
+    if (group.length >= minimum) for (const point of group) edges[point] = 1;
+  }
+  return edges;
+}
+
+export function drawOutline(source, chart, detailValue) {
+  const detail = clamp(detailValue, 1, 100) / 100;
+  const scale = Math.min(1, 420 / Math.max(source.width, source.height));
+  const width = Math.max(1, Math.round(source.width * scale));
+  const height = Math.max(1, Math.round(source.height * scale));
+  const working = sampleImage(source, width, height);
+  const ctx = working.getContext('2d');
   const image = ctx.getImageData(0, 0, width, height);
   const gray = new Float32Array(width * height);
   for (let i = 0; i < gray.length; i++) {
     const offset = i * 4;
     gray[i] = luminance([image.data[offset], image.data[offset + 1], image.data[offset + 2]]);
   }
-  const cutoff = 125 - sensitivity;
+  const radius = Math.max(1, Math.round(Math.max(width, height) * (.009 - .006 * detail)));
+  smoothOutline(gray, width, height, radius);
+  smoothOutline(gray, width, height, radius);
+  const edges = traceEdges(gray, width, height, detail);
   for (let i = 0; i < gray.length; i++) {
-    const x = i % width, y = Math.floor(i / width);
-    let tone = 255;
-    if (x > 0 && y > 0 && x < width - 1 && y < height - 1) {
-      const dx = gray[i + 1] - gray[i - 1];
-      const dy = gray[i + width] - gray[i - width];
-      if (Math.hypot(dx, dy) > cutoff * .52) tone = 22;
-    }
+    const adjacent = edges[i - width] || edges[i + width]
+      || (i % width > 0 && edges[i - 1]) || (i % width < width - 1 && edges[i + 1]);
+    const tone = edges[i] ? 24 : adjacent ? 95 : 255;
     image.data.fill(tone, i * 4, i * 4 + 3);
   }
   ctx.putImageData(image, 0, 0);
+  chart.width = source.width;
+  chart.height = source.height;
+  chart.getContext('2d').drawImage(working, 0, 0, chart.width, chart.height);
 }

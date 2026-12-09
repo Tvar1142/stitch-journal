@@ -8,8 +8,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/icon-192.png">
 <link rel="icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=6">
-<script src="app.js?v=6" type="module"></script>
+<link rel="stylesheet" href="styles.css?v=7">
+<script src="app.js?v=7" type="module"></script>
 </head>
 <body>
 <header class="top"><div class="shell nav"><a href="#projects" class="brand"><span class="brand-icon" aria-hidden="true">✳</span> Stitch Journal</a><nav aria-label="Main navigation"><a href="#projects">Projects</a><a href="#studio">Pattern Studio</a></nav></div></header>
@@ -28,7 +28,7 @@
       <label class="upload">Choose a photo<input id="source" type="file" accept="image/*" required></label>
       <label>Pattern type<select id="mode"><option value="cross">Counted cross-stitch</option><option value="outline">Embroidery outline</option></select></label>
       <div id="cross-settings"><label>Pattern size<select id="sizing"><option value="starter">Automatic beginner pattern</option><option value="manual">Set my own size and colors</option></select></label><div id="manual-settings" hidden><label>Width in stitches<input id="width" type="number" min="12" max="100" value="64" required></label><label>Thread colors<input id="colors" type="number" min="2" max="16" value="10" required></label><p class="settings-help">More stitches preserve detail but make a larger project. For a simpler pattern, upload a tightly cropped photo.</p></div></div>
-      <label id="outline-settings" hidden>Outline sensitivity <input type="range" id="sensitivity" min="1" max="100" value="54"></label>
+      <div id="outline-settings" hidden><label>Outline detail <input type="range" id="sensitivity" min="1" max="100" value="35" aria-describedby="outline-help"></label><p id="outline-help" class="settings-help">Slide left for simpler lines or right to bring back smaller details.</p></div>
       <button class="primary" type="submit" hidden>Generate pattern</button><p id="generation-status" class="settings-help" role="status"></p><p id="pattern-error" class="error" role="status"></p>
     </form>
     <section class="panel preview" aria-labelledby="preview-title"><h2 id="preview-title">Pattern preview</h2><p id="placeholder">Choose a photo to preview it here.</p><div class="comparison" id="comparison" hidden>

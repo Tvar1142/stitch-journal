@@ -1,5 +1,5 @@
-import { readPhoto, drawCross, drawOutline, starterSource } from './patterns.js?v=6';
-import { showGuide, showTracker } from './stitch-guide.js?v=6';
+import { readPhoto, drawCross, drawOutline, starterSource } from './patterns.js?v=7';
+import { showGuide, showTracker } from './stitch-guide.js?v=7';
 
 const $ = selector => document.querySelector(selector);
 const samples = [
@@ -294,6 +294,9 @@ sizing.addEventListener('change', () => {
 for (const id of ['width', 'colors', 'sensitivity']) {
   $(`#${id}`).addEventListener('input', clearPattern);
 }
+$('#sensitivity').addEventListener('change', () => {
+  if (mode.value === 'outline' && sourceInput.files[0]) generatePattern();
+});
 originalPreview.addEventListener('click', event => {
   if (!automatic() || !sourceInput.files[0] || !generated) return;
   const bounds = originalPreview.getBoundingClientRect();
