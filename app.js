@@ -116,6 +116,7 @@ function editProject(project, isNew = false) {
   draft = project;
   projectForm.reset();
   $('#project-error').textContent = '';
+  resetExport(projectForm);
   $('#dialog-title').textContent = isNew || !project ? 'New project' : 'Edit project';
   fields.namedItem('name').value = project?.name ?? '';
   fields.type.value = project?.type ?? 'Counted cross-stitch';
@@ -133,16 +134,41 @@ function editProject(project, isNew = false) {
   dialog.showModal();
 }
 
-function download(data, name) {
+function resetExport(section) {
+  const fallback = section.querySelector('.export-help');
+  const link = fallback.querySelector('a');
+  if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+  link.removeAttribute('href');
+  fallback.hidden = true;
+}
+
+async function savePng(data, name, section) {
+  resetExport(section);
+  const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), char => char.charCodeAt(0));
+  const file = new File([bytes], `${name || 'pattern'}.png`, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const fallback = section.querySelector('.export-help');
+  fallback.querySelector('a').href = url;
+  fallback.hidden = false;
   const link = element('a');
-  link.href = data;
-  link.download = `${name}.png`;
+  link.href = url;
+  link.download = file.name;
+  document.body.append(link);
   link.click();
+  link.remove();
 }
 
 $('#new-project').addEventListener('click', () => editProject());
 $('.close').addEventListener('click', () => dialog.close());
-$('#project-pattern').addEventListener('click', () => download(draft.pattern, draft.name));
+$('#project-pattern').addEventListener('click', () => savePng(draft.pattern, draft.name, projectForm));
 projectForm.addEventListener('submit', async event => {
   event.preventDefault();
   const name = fields.namedItem('name').value.trim();
@@ -184,6 +210,8 @@ projectForm.addEventListener('submit', async event => {
 const form = $('#pattern-form');
 const mode = $('#mode');
 const chart = $('#chart');
+const design = $('#design-preview');
+const result = $('#result');
 mode.addEventListener('change', () => {
   const outline = mode.value === 'outline';
   $('#cross-settings').hidden = outline;
@@ -193,6 +221,7 @@ mode.addEventListener('change', () => {
 });
 form.addEventListener('input', () => {
   generated = undefined;
+  resetExport(result);
   $('#result').hidden = true;
   $('#placeholder').hidden = false;
   $('#pattern-error').textContent = '';
@@ -208,19 +237,24 @@ form.addEventListener('submit', async event => {
   submit.disabled = true;
   $('#pattern-error').textContent = '';
   try {
-    const source = await readPhoto(file, outline ? 700 : width, outline ? 850 : 150, !outline);
+    const [original, source] = await Promise.all([
+      readPhoto(file, 700, 850),
+      readPhoto(file, outline ? 700 : width, outline ? 850 : 150, !outline),
+    ]);
     if (file !== $('#source').files[0] || outline !== (mode.value === 'outline')
       || width !== $('#width').valueAsNumber || colors !== $('#colors').valueAsNumber
       || sensitivity !== $('#sensitivity').valueAsNumber) return;
     const legend = $('#legend');
     legend.replaceChildren();
+    $('#original-preview').src = original.toDataURL('image/jpeg', .85);
+    $('#chart-details').hidden = outline;
+    $('#chart-details').open = false;
+    design.classList.toggle('pixelated', !outline);
     if (outline) {
-      chart.classList.add('outline');
-      drawOutline(source, chart, sensitivity);
+      drawOutline(source, design, sensitivity);
       $('#dimensions').textContent = 'Black-and-white tracing template';
     } else {
-      chart.classList.remove("outline");
-      const palette = drawCross(source, chart, colors);
+      const palette = drawCross(source, chart, colors, design);
       $('#dimensions').textContent = `${source.width} × ${source.height} stitches · ${palette.length} thread colors`;
       palette.forEach(({ symbol, color }) => {
         const swatch = element('span', 'swatch');
@@ -233,7 +267,7 @@ form.addEventListener('submit', async event => {
     generated = {
       name: file.name.replace(/\.[^.]+$/, '').slice(0, 80),
       type: outline ? 'Embroidery outline' : 'Counted cross-stitch',
-      pattern: chart.toDataURL('image/png'),
+      pattern: (outline ? design : chart).toDataURL('image/png'),
       photos: [],
     };
     $('#result').hidden = false;
@@ -245,7 +279,7 @@ form.addEventListener('submit', async event => {
   }
 });
 $('#save-pattern').addEventListener('click', () => editProject(generated, true));
-$('#download').addEventListener('click', () => download(generated.pattern, generated.name || 'pattern'));
+$('#download').addEventListener('click', () => savePng(generated.pattern, generated.name, result));
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(error => {

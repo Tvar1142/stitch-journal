@@ -68,12 +68,33 @@ function nearest(pixel, palette) {
 const hex = color => '#' + color.map(value => value.toString(16).padStart(2, '0')).join('');
 const luminance = ([r, g, b]) => .299 * r + .587 * g + .114 * b;
 
-export function drawCross(source, chart, count) {
+function refinePalette(pixels, initial) {
+  let palette = initial;
+  for (let step = 0; step < 5; step++) {
+    const totals = palette.map(() => [0, 0, 0, 0]);
+    for (const pixel of pixels) {
+      const total = totals[nearest(pixel, palette)];
+      pixel.forEach((value, c) => total[c] += value);
+      total[3]++;
+    }
+    palette = totals.map(([r, g, b, n], i) =>
+      n ? [r, g, b].map(value => Math.round(value / n)) : palette[i]);
+  }
+  return palette;
+}
+
+export function drawCross(source, chart, count, preview) {
   const { width, height } = source;
   const { data } = source.getContext('2d').getImageData(0, 0, width, height);
   const pixels = Array.from({ length: width * height }, (_, i) => [data[4*i], data[4*i+1], data[4*i+2]]);
-  const palette = paletteFor([...pixels], count);
+  const palette = refinePalette(pixels, paletteFor([...pixels], count));
   const assignments = pixels.map(pixel => nearest(pixel, palette));
+  preview.width = width;
+  preview.height = height;
+  const previewCtx = preview.getContext('2d');
+  const previewImage = previewCtx.createImageData(width, height);
+  assignments.forEach((index, i) => previewImage.data.set([...palette[index], 255], i * 4));
+  previewCtx.putImageData(previewImage, 0, 0);
   const active = [...new Set(assignments)].sort((a, b) => a - b);
   const legend = active.map((i, index) => ({ symbol: symbols[index], color: hex(palette[i]), index: i }));
   const entries = new Map(legend.map(item => [item.index, item]));

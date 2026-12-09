@@ -1,6 +1,6 @@
 const base = self.registration.scope;
 const cachePrefix = `stitch-journal:${base}:`;
-const cacheName = `${cachePrefix}1`;
+const cacheName = `${cachePrefix}2`;
 const files = [
   './index.html',
   './styles.css',
@@ -16,7 +16,7 @@ const files = [
 const entry = files[0];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
