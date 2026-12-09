@@ -8,8 +8,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/icon-192.png">
 <link rel="icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=4">
-<script src="app.js?v=4" type="module"></script>
+<link rel="stylesheet" href="styles.css?v=5">
+<script src="app.js?v=5" type="module"></script>
 </head>
 <body>
 <header class="top"><div class="shell nav"><a href="#projects" class="brand"><span class="brand-icon" aria-hidden="true">✳</span> Stitch Journal</a><nav aria-label="Main navigation"><a href="#projects">Projects</a><a href="#studio">Pattern Studio</a></nav></div></header>
@@ -34,7 +34,7 @@
     <section class="panel preview" aria-labelledby="preview-title"><h2 id="preview-title">Pattern preview</h2><p id="placeholder">Choose a photo to preview it here.</p><div class="comparison" id="comparison" hidden>
       <figure><figcaption>Original photo</figcaption><img id="original-preview" alt="Original photo"></figure>
       <figure id="design-figure" hidden><figcaption>Generated design</figcaption><canvas id="design-preview" aria-label="Full pattern preview"></canvas></figure>
-    </div><div id="result" hidden><p id="dimensions"></p><details id="chart-details"><summary>View stitch chart</summary><p class="settings-help">Scroll to see the full chart. Match each letter to its color below.</p><div class="canvas-wrap" tabindex="0" aria-label="Scrollable stitch chart"><canvas id="chart" aria-label="Counted cross-stitch chart"></canvas></div><div id="legend"></div></details><div class="actions"><button id="save-pattern" class="primary">Save as project</button><button id="download" class="secondary">Save PNG</button></div><div class="export-help" hidden><a class="secondary export-open" target="_blank" rel="noopener">Download file</a><p>On iPhone, touch and hold the image below and choose Save to Photos if offered.</p><img class="export-image" alt="PNG of your pattern"></div></div></section>
+    </div><div id="result" hidden><p id="dimensions"></p><div id="stitch-guide"></div><details id="chart-details"><summary>View stitch chart</summary><p class="settings-help">Scroll to see the full chart. Match each letter to its color below.</p><div id="tracker"></div><div class="canvas-wrap" tabindex="0" aria-label="Scrollable stitch chart"><div class="tracking-chart"><canvas id="chart" aria-label="Counted cross-stitch chart"></canvas><canvas class="stitch-marks" aria-hidden="true"></canvas></div></div><div id="legend"></div></details><div class="actions"><button id="save-pattern" class="primary">Save as project</button><button id="download" class="secondary">Save PNG</button></div><div class="export-help" hidden><a class="secondary export-open" target="_blank" rel="noopener">Download file</a><p>On iPhone, touch and hold the image below and choose Save to Photos if offered.</p><img class="export-image" alt="PNG of your pattern"></div></div></section>
   </div>
 </section>
 </main>
@@ -45,7 +45,7 @@
 <label>Progress (%)<input name="progress" type="number" min="0" max="100" value="0" required></label>
 <label>Notes<textarea name="notes" rows="3" placeholder="Thread colors, next steps, or where you left off"></textarea></label>
 <label>Add a progress photo<input name="photo" type="file" accept="image/*"></label>
-<div id="project-photos"></div><button type="button" class="secondary" id="project-pattern" hidden>Download saved pattern</button>
+<div id="project-photos"></div><div id="saved-guide"></div><details id="saved-tracker-details" hidden><summary>View chart and track stitches</summary><div id="saved-tracker"></div><div class="canvas-wrap" tabindex="0" aria-label="Scrollable saved stitch chart"><div class="tracking-chart"><img id="saved-chart" alt="Saved cross-stitch chart"><canvas class="stitch-marks" aria-hidden="true"></canvas></div></div><p class="settings-help">Select Save project to keep your marked stitches.</p></details><button type="button" class="secondary" id="project-pattern" hidden>Download saved pattern</button>
 <div class="export-help" hidden><a class="secondary export-open" target="_blank" rel="noopener">Download file</a><p>On iPhone, touch and hold the image below and choose Save to Photos if offered.</p><img class="export-image" alt="PNG of your pattern"></div><p id="project-error" class="error" role="status"></p>
 <button class="primary" type="submit">Save project</button></form></dialog>
 </body>

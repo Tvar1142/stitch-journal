@@ -1,4 +1,5 @@
-import { readPhoto, drawCross, drawOutline } from './patterns.js?v=4';
+import { readPhoto, drawCross, drawOutline } from './patterns.js?v=5';
+import { showGuide, showTracker } from './stitch-guide.js?v=5';
 
 const $ = selector => document.querySelector(selector);
 const samples = [
@@ -112,6 +113,7 @@ document.querySelectorAll('[data-filter]').forEach(button => button.addEventList
 const dialog = $('#project-dialog');
 const projectForm = $('#project-form');
 const fields = projectForm.elements;
+let draftMarks = [];
 function editProject(project, isNew = false) {
   draft = project;
   projectForm.reset();
@@ -123,6 +125,24 @@ function editProject(project, isNew = false) {
   fields.progress.value = project?.progress ?? 0;
   fields.notes.value = project?.notes ?? '';
   $('#project-pattern').hidden = !project?.pattern;
+  const plan = project?.plan;
+  const savedTrack = $('#saved-tracker-details');
+  showGuide($('#saved-guide'), project?.pattern ? project.type : undefined, plan);
+  savedTrack.hidden = !plan;
+  savedTrack.open = false;
+  const savedChart = $('#saved-chart');
+  if (plan) {
+    savedChart.src = project.pattern;
+    savedChart.width = plan.chartWidth;
+    savedChart.height = plan.chartHeight;
+  } else {
+    savedChart.removeAttribute('src');
+  }
+  draftMarks = [...(project?.markedStitches ?? [])];
+  showTracker($('#saved-tracker'), savedTrack.querySelector('.stitch-marks'), plan, draftMarks, (marks, progress) => {
+    draftMarks = marks;
+    fields.progress.value = progress;
+  });
   const photos = $('#project-photos');
   photos.replaceChildren();
   project?.photos.forEach((photo, index) => {
@@ -191,6 +211,8 @@ projectForm.addEventListener('submit', async event => {
       progress: Number(fields.progress.value),
       notes: fields.notes.value,
       pattern: draft?.pattern,
+      plan: draft?.plan,
+      markedStitches: draft?.plan ? draftMarks : undefined,
       photos,
       sample: draft?.sample ?? false,
       updated: Date.now(),
@@ -256,6 +278,7 @@ form.addEventListener('submit', async event => {
     if (file !== $('#source').files[0] || outline !== (mode.value === 'outline')
       || width !== $('#width').valueAsNumber || colors !== $('#colors').valueAsNumber
       || sensitivity !== $('#sensitivity').valueAsNumber) return;
+    let plan;
     const legend = $('#legend');
     legend.replaceChildren();
     $('#chart-details').hidden = outline;
@@ -265,13 +288,14 @@ form.addEventListener('submit', async event => {
       drawOutline(source, design, sensitivity);
       $('#dimensions').textContent = 'Black-and-white tracing template';
     } else {
-      const palette = drawCross(source, chart, colors, design);
+      plan = drawCross(source, chart, colors, design);
+      const palette = plan.legend;
       $('#dimensions').textContent = `${source.width} × ${source.height} stitches · ${palette.length} thread colors`;
-      palette.forEach(({ symbol, color }) => {
+      palette.forEach(({ symbol, color, stitches }) => {
         const swatch = element('span', 'swatch');
         const square = element('i');
         square.style.backgroundColor = color;
-        swatch.append(square, document.createTextNode(`${symbol} ${color}`));
+        swatch.append(square, document.createTextNode(`${symbol} · ${stitches.toLocaleString()} stitches`));
         legend.append(swatch);
       });
     }
@@ -280,7 +304,14 @@ form.addEventListener('submit', async event => {
       type: outline ? 'Embroidery outline' : 'Counted cross-stitch',
       pattern: (outline ? design : chart).toDataURL('image/png'),
       photos: [],
+      plan,
+      markedStitches: [],
     };
+    showGuide($('#stitch-guide'), generated.type, plan);
+    showTracker($('#tracker'), $('#chart-details .stitch-marks'), plan, [], (marks, progress) => {
+      generated.markedStitches = marks;
+      generated.progress = progress;
+    });
     $('#result').hidden = false;
     designFigure.hidden = false;
   } catch {

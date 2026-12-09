@@ -98,10 +98,12 @@ export function drawCross(source, chart, count, preview) {
   const active = [...new Set(assignments)].sort((a, b) => a - b);
   const legend = active.map((i, index) => ({ symbol: symbols[index], color: hex(palette[i]), index: i }));
   const entries = new Map(legend.map(item => [item.index, item]));
+  legend.forEach(item => { item.stitches = 0; });
+  assignments.forEach(index => { entries.get(index).stitches++; });
   const cell = 18, margin = 30;
   const columns = Math.max(1, Math.floor((width * cell + margin - 8) / 102));
   chart.width = Math.max(106, width * cell + margin + 2);
-  chart.height = height * cell + margin + 22 + Math.ceil(legend.length / columns) * 22;
+  chart.height = height * cell + margin + 36 + Math.ceil(legend.length / columns) * 22;
   const ctx = chart.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, chart.width, chart.height);
@@ -121,6 +123,8 @@ export function drawCross(source, chart, count, preview) {
   });
   ctx.strokeStyle = '#292929';
   ctx.fillStyle = '#292929';
+  ctx.fillText('1', margin + cell / 2, 17);
+  ctx.fillText('1', 15, margin + cell / 2);
   for (let x = 0; x <= width; x += 10) {
     const pos = margin + x * cell + .5;
     ctx.fillRect(pos, margin, 1, height * cell);
@@ -131,9 +135,23 @@ export function drawCross(source, chart, count, preview) {
     ctx.fillRect(margin, pos, width * cell, 1);
     if (y) ctx.fillText(y, 15, pos - cell / 2);
   }
+  const center = { column: Math.ceil(width / 2), row: Math.ceil(height / 2) };
+  const centerX = margin + (center.column - 1) * cell;
+  const centerY = margin + (center.row - 1) * cell;
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(centerX + 1.5, centerY + 1.5, cell - 3, cell - 3);
+  ctx.strokeStyle = '#145d94';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(centerX + 1.5, centerY + 1.5, cell - 3, cell - 3);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#292929';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#145d94';
+  ctx.fillText(`Start at row ${center.row}, column ${center.column}`, 9, height * cell + margin + 11);
   legend.forEach(({ color, symbol }, i) => {
     const x = 9 + i % columns * 102;
-    const y = height * cell + margin + 15 + Math.floor(i / columns) * 22;
+    const y = height * cell + margin + 29 + Math.floor(i / columns) * 22;
     ctx.fillStyle = color;
     ctx.fillRect(x, y, 13, 13);
     ctx.strokeRect(x + .5, y + .5, 13, 13);
@@ -141,7 +159,10 @@ export function drawCross(source, chart, count, preview) {
     ctx.textAlign = 'left';
     ctx.fillText(`${symbol} ${color}`, x + 19, y + 7);
   });
-  return legend;
+  return {
+    width, height, legend, center, cell, margin,
+    chartWidth: chart.width, chartHeight: chart.height,
+  };
 }
 
 export function drawOutline(source, chart, sensitivity) {
