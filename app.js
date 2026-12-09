@@ -1,5 +1,5 @@
-import { readPhoto, drawCross, drawOutline } from './patterns.js?v=5';
-import { showGuide, showTracker } from './stitch-guide.js?v=5';
+import { readPhoto, drawCross, drawOutline, starterSource } from './patterns.js?v=6';
+import { showGuide, showTracker } from './stitch-guide.js?v=6';
 
 const $ = selector => document.querySelector(selector);
 const samples = [
@@ -239,6 +239,35 @@ const comparison = $('#comparison');
 const designFigure = $('#design-figure');
 const placeholder = $('#placeholder');
 let sourceUrl;
+let focus;
+let renderId = 0;
+const sizing = $('#sizing');
+const cropFrame = $('#crop-frame');
+const submit = form.querySelector('button[type=submit]');
+const automatic = () => mode.value === 'cross' && sizing.value === 'starter';
+
+function clearPattern() {
+  renderId++;
+  generated = undefined;
+  resetExport(result);
+  result.hidden = true;
+  designFigure.hidden = true;
+  cropFrame.hidden = true;
+  $('#focus-tip').hidden = true;
+  $('#generation-status').textContent = '';
+  $('#pattern-error').textContent = '';
+  submit.disabled = false;
+}
+
+function updateSettings() {
+  const outline = mode.value === 'outline';
+  $('#cross-settings').hidden = outline;
+  $('#outline-settings').hidden = !outline;
+  $('#manual-settings').hidden = outline || automatic();
+  $('#width').disabled = outline || automatic();
+  $('#colors').disabled = outline || automatic();
+  submit.hidden = automatic();
+}
 
 sourceInput.addEventListener('change', () => {
   if (sourceUrl) URL.revokeObjectURL(sourceUrl);
@@ -248,36 +277,68 @@ sourceInput.addEventListener('change', () => {
   else originalPreview.removeAttribute('src');
   comparison.hidden = !sourceUrl;
   placeholder.hidden = Boolean(sourceUrl);
+  focus = undefined;
+  clearPattern();
+  if (file) generatePattern();
 });
 mode.addEventListener('change', () => {
-  const outline = mode.value === 'outline';
-  $('#cross-settings').hidden = outline;
-  $('#outline-settings').hidden = !outline;
-  $('#width').disabled = outline;
-  $('#colors').disabled = outline;
+  clearPattern();
+  updateSettings();
+  if (sourceInput.files[0]) generatePattern();
 });
-form.addEventListener('input', () => {
-  generated = undefined;
-  resetExport(result);
-  $('#result').hidden = true;
-  designFigure.hidden = true;
-  $('#pattern-error').textContent = '';
+sizing.addEventListener('change', () => {
+  clearPattern();
+  updateSettings();
+  if (automatic() && sourceInput.files[0]) generatePattern();
 });
-form.addEventListener('submit', async event => {
+for (const id of ['width', 'colors', 'sensitivity']) {
+  $(`#${id}`).addEventListener('input', clearPattern);
+}
+originalPreview.addEventListener('click', event => {
+  if (!automatic() || !sourceInput.files[0] || !generated) return;
+  const bounds = originalPreview.getBoundingClientRect();
+  focus = {
+    x: (event.clientX - bounds.left) / bounds.width,
+    y: (event.clientY - bounds.top) / bounds.height,
+  };
+  generatePattern();
+});
+$('#full-photo').addEventListener('click', () => {
+  focus = focus === 'full' ? undefined : 'full';
+  generatePattern();
+});
+form.addEventListener('submit', event => {
   event.preventDefault();
-  const file = $('#source').files[0];
-  const submit = event.submitter;
+  generatePattern();
+});
+updateSettings();
+
+async function generatePattern() {
+  const file = sourceInput.files[0];
+  if (!file || !form.checkValidity()) return;
+  clearPattern();
+  const request = renderId;
   const outline = mode.value === 'outline';
+  const auto = automatic();
   const width = $('#width').valueAsNumber;
   const colors = $('#colors').valueAsNumber;
   const sensitivity = $('#sensitivity').valueAsNumber;
   submit.disabled = true;
-  $('#pattern-error').textContent = '';
+  $('#generation-status').textContent = 'Making your pattern…';
   try {
-    const source = await readPhoto(file, outline ? 700 : width, outline ? 850 : 150, !outline);
-    if (file !== $('#source').files[0] || outline !== (mode.value === 'outline')
-      || width !== $('#width').valueAsNumber || colors !== $('#colors').valueAsNumber
-      || sensitivity !== $('#sensitivity').valueAsNumber) return;
+    const photo = await readPhoto(file, outline || auto ? 700 : width, outline || auto ? 850 : 150, !outline && !auto);
+    if (request !== renderId) return;
+    const optimized = auto ? starterSource(photo, focus) : undefined;
+    const source = optimized?.source ?? photo;
+    if (optimized) {
+      for (const [property, value] of Object.entries(optimized.framing)) cropFrame.style[property] = `${value}%`;
+      cropFrame.hidden = optimized.framing.width >= 99.9 && optimized.framing.height >= 99.9;
+      $('#focus-tip').hidden = false;
+      $('#full-photo').textContent = focus === 'full' ? 'Use automatic framing' : 'Use whole photo';
+      $('#full-photo').hidden = cropFrame.hidden && focus !== 'full';
+    } else {
+      $('#full-photo').hidden = true;
+    }
     let plan;
     const legend = $('#legend');
     legend.replaceChildren();
@@ -288,9 +349,9 @@ form.addEventListener('submit', async event => {
       drawOutline(source, design, sensitivity);
       $('#dimensions').textContent = 'Black-and-white tracing template';
     } else {
-      plan = drawCross(source, chart, colors, design);
+      plan = drawCross(source, chart, colors, design, optimized?.palette);
       const palette = plan.legend;
-      $('#dimensions').textContent = `${source.width} × ${source.height} stitches · ${palette.length} thread colors`;
+      $('#dimensions').textContent = `${source.width} × ${source.height} stitches · ${(source.width * source.height).toLocaleString()} total · ${palette.length} thread colors`;
       palette.forEach(({ symbol, color, stitches }) => {
         const swatch = element('span', 'swatch');
         const square = element('i');
@@ -315,11 +376,14 @@ form.addEventListener('submit', async event => {
     $('#result').hidden = false;
     designFigure.hidden = false;
   } catch {
-    $('#pattern-error').textContent = 'This photo could not be opened. Try a JPG, PNG, or WebP image.';
+    if (request === renderId) $('#pattern-error').textContent = 'This photo could not be opened. Try a JPG, PNG, or WebP image.';
   } finally {
-    submit.disabled = false;
+    if (request === renderId) {
+      submit.disabled = false;
+      $('#generation-status').textContent = '';
+    }
   }
-});
+}
 $('#save-pattern').addEventListener('click', () => editProject(generated, true));
 $('#download').addEventListener('click', () => savePng(generated.pattern, generated.name, result));
 

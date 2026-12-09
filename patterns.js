@@ -83,11 +83,111 @@ function refinePalette(pixels, initial) {
   return palette;
 }
 
-export function drawCross(source, chart, count, preview) {
+function rgbPixels(canvas) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, width, height);
+  return Array.from({ length: width * height }, (_, i) => [data[4*i], data[4*i+1], data[4*i+2]]);
+}
+
+function sampleImage(image, width, height, crop = [0, 0, image.width, image.height]) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d', { willReadFrequently: true }).drawImage(image, ...crop, 0, 0, width, height);
+  return canvas;
+}
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function focusCrop(image, focus) {
+  const { width, height } = image;
+  const aspect = clamp(width / height, .72, 1.38);
+  let cropWidth = Math.min(width, height * aspect) * .72;
+  let cropHeight = cropWidth / aspect;
+  if (focus === 'full') return [0, 0, width, height];
+
+  if (!focus) {
+    const thumbnail = sampleImage(image, 32, 32);
+    const pixels = rgbPixels(thumbnail);
+    const mean = [0, 0, 0];
+    for (const pixel of pixels) pixel.forEach((value, c) => mean[c] += value / pixels.length);
+
+    // Compare detail and contrast to the surrounding image, with a modest center preference.
+    const scores = Array.from({ length: 32 * 32 }, (_, i) => {
+      const x = i % 32, y = Math.floor(i / 32);
+      const pixel = pixels[i];
+      const edge = Math.abs(luminance(pixel) - luminance(pixels[y * 32 + Math.min(31, x + 1)]))
+        + Math.abs(luminance(pixel) - luminance(pixels[Math.min(31, y + 1) * 32 + x]));
+      const contrast = Math.hypot(...pixel.map((value, c) => value - mean[c]));
+      return Math.min(edge, 64) * .55 + Math.min(contrast, 140) * .22;
+    });
+    let best = -Infinity;
+    for (let y = 8; y <= 24; y += 2) {
+      for (let x = 8; x <= 24; x += 2) {
+        let score = 0;
+        for (let j = y - 6; j <= y + 6; j++) {
+          for (let i = x - 6; i <= x + 6; i++) score += scores[j * 32 + i];
+        }
+        score = score / 169 - .065 * ((x - 16) ** 2 + (y - 16) ** 2);
+        if (score > best) {
+          best = score;
+          focus = { x: x / 32, y: y / 32 };
+        }
+      }
+    }
+    if (best < 8) return [0, 0, width, height];
+  } else {
+    cropWidth *= .84;
+    cropHeight *= .84;
+  }
+  return [
+    clamp(focus.x * width - cropWidth / 2, 0, width - cropWidth),
+    clamp(focus.y * height - cropHeight / 2, 0, height - cropHeight),
+    cropWidth, cropHeight,
+  ];
+}
+
+function choosePalette(pixels) {
+  let selected;
+  let lastError = Infinity;
+  for (let count = 3; count <= 7; count++) {
+    const palette = refinePalette(pixels, paletteFor([...pixels], count));
+    const error = pixels.reduce((sum, pixel) => {
+      const color = palette[nearest(pixel, palette)];
+      return sum + pixel.reduce((distance, value, c) => distance + (value - color[c]) ** 2, 0);
+    }, 0) / (pixels.length * 3);
+    if (selected && error >= lastError * .94) break;
+    selected = palette;
+    if (Math.sqrt(error) <= 16) break;
+    lastError = error;
+  }
+  return selected;
+}
+
+export function starterSource(image, focus) {
+  const crop = focusCrop(image, focus);
+  const detailSample = rgbPixels(sampleImage(image, 24, 24, crop));
+  const edges = detailSample.reduce((sum, pixel, i) => (i % 24 === 0) ? sum
+    : sum + Math.min(64, Math.abs(luminance(pixel) - luminance(detailSample[i - 1]))), 0) / 552;
+  const budget = edges < 9 ? 850 : edges < 17 ? 1150 : 1500;
+  const aspect = crop[2] / crop[3];
+  const width = Math.max(1, Math.min(46, Math.floor(Math.sqrt(budget * aspect))));
+  const height = Math.max(1, Math.min(46, Math.floor(Math.min(width / aspect, budget / width))));
+  const source = sampleImage(image, width, height, crop);
+  const palette = choosePalette(rgbPixels(source));
+  const framing = {
+    left: 100 * crop[0] / image.width,
+    top: 100 * crop[1] / image.height,
+    width: 100 * crop[2] / image.width,
+    height: 100 * crop[3] / image.height,
+  };
+  return { source, palette, framing };
+}
+
+export function drawCross(source, chart, count, preview, paletteOverride) {
   const { width, height } = source;
-  const { data } = source.getContext('2d').getImageData(0, 0, width, height);
-  const pixels = Array.from({ length: width * height }, (_, i) => [data[4*i], data[4*i+1], data[4*i+2]]);
-  const palette = refinePalette(pixels, paletteFor([...pixels], count));
+  const pixels = rgbPixels(source);
+  const palette = paletteOverride ?? refinePalette(pixels, paletteFor([...pixels], count));
   const assignments = pixels.map(pixel => nearest(pixel, palette));
   preview.width = width;
   preview.height = height;

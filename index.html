@@ -8,8 +8,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/icon-192.png">
 <link rel="icon" href="./assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=5">
-<script src="app.js?v=5" type="module"></script>
+<link rel="stylesheet" href="styles.css?v=6">
+<script src="app.js?v=6" type="module"></script>
 </head>
 <body>
 <header class="top"><div class="shell nav"><a href="#projects" class="brand"><span class="brand-icon" aria-hidden="true">✳</span> Stitch Journal</a><nav aria-label="Main navigation"><a href="#projects">Projects</a><a href="#studio">Pattern Studio</a></nav></div></header>
@@ -22,19 +22,19 @@
   <section class="gallery" aria-labelledby="gallery-title"><div class="gallery-head"><h2 id="gallery-title">My projects</h2><div class="filters" aria-label="Filter projects"><button data-filter="All">All</button><button data-filter="In progress">In progress</button><button data-filter="Finished">Finished</button></div></div><div id="cards" class="cards"></div></section>
 </section>
 <section id="studio" class="page" hidden>
-  <div class="studio-intro"><div class="kicker">PHOTO TO PATTERN</div><h1>Pattern <em>Studio</em></h1><p>Choose a photo or drawing, then simplify it into a stitch chart or a tracing template.</p></div>
+  <div class="studio-intro"><div class="kicker">PHOTO TO PATTERN</div><h1>Pattern <em>Studio</em></h1><p>Choose a photo and get a beginner-sized stitch chart. For a tracing template, choose embroidery outline.</p></div>
   <div class="studio-grid">
     <form id="pattern-form" class="panel">
       <label class="upload">Choose a photo<input id="source" type="file" accept="image/*" required></label>
       <label>Pattern type<select id="mode"><option value="cross">Counted cross-stitch</option><option value="outline">Embroidery outline</option></select></label>
-      <div id="cross-settings"><label>Width in stitches<input id="width" type="number" min="12" max="100" value="64" required></label><label>Thread colors<input id="colors" type="number" min="2" max="16" value="10" required></label><p class="settings-help">More stitches preserve detail but make a larger project. For a simpler pattern, upload a tightly cropped photo.</p></div>
+      <div id="cross-settings"><label>Pattern size<select id="sizing"><option value="starter">Automatic beginner pattern</option><option value="manual">Set my own size and colors</option></select></label><div id="manual-settings" hidden><label>Width in stitches<input id="width" type="number" min="12" max="100" value="64" required></label><label>Thread colors<input id="colors" type="number" min="2" max="16" value="10" required></label><p class="settings-help">More stitches preserve detail but make a larger project. For a simpler pattern, upload a tightly cropped photo.</p></div></div>
       <label id="outline-settings" hidden>Outline sensitivity <input type="range" id="sensitivity" min="1" max="100" value="54"></label>
-      <button class="primary" type="submit">Generate pattern</button><p id="pattern-error" class="error" role="status"></p>
+      <button class="primary" type="submit" hidden>Generate pattern</button><p id="generation-status" class="settings-help" role="status"></p><p id="pattern-error" class="error" role="status"></p>
     </form>
     <section class="panel preview" aria-labelledby="preview-title"><h2 id="preview-title">Pattern preview</h2><p id="placeholder">Choose a photo to preview it here.</p><div class="comparison" id="comparison" hidden>
-      <figure><figcaption>Original photo</figcaption><img id="original-preview" alt="Original photo"></figure>
+      <figure><figcaption>Original photo</figcaption><div class="crop-preview"><img id="original-preview" alt="Original photo"><div id="crop-frame" hidden aria-hidden="true"></div></div><p id="focus-tip" class="settings-help" hidden>Tap the subject in the photo to reframe.</p></figure>
       <figure id="design-figure" hidden><figcaption>Generated design</figcaption><canvas id="design-preview" aria-label="Full pattern preview"></canvas></figure>
-    </div><div id="result" hidden><p id="dimensions"></p><div id="stitch-guide"></div><details id="chart-details"><summary>View stitch chart</summary><p class="settings-help">Scroll to see the full chart. Match each letter to its color below.</p><div id="tracker"></div><div class="canvas-wrap" tabindex="0" aria-label="Scrollable stitch chart"><div class="tracking-chart"><canvas id="chart" aria-label="Counted cross-stitch chart"></canvas><canvas class="stitch-marks" aria-hidden="true"></canvas></div></div><div id="legend"></div></details><div class="actions"><button id="save-pattern" class="primary">Save as project</button><button id="download" class="secondary">Save PNG</button></div><div class="export-help" hidden><a class="secondary export-open" target="_blank" rel="noopener">Download file</a><p>On iPhone, touch and hold the image below and choose Save to Photos if offered.</p><img class="export-image" alt="PNG of your pattern"></div></div></section>
+    </div><div id="result" hidden><p id="dimensions" role="status"></p><button class="secondary" type="button" id="full-photo" hidden>Use whole photo</button><div id="stitch-guide"></div><details id="chart-details"><summary>View stitch chart</summary><p class="settings-help">Scroll to see the full chart. Match each letter to its color below.</p><div id="tracker"></div><div class="canvas-wrap" tabindex="0" aria-label="Scrollable stitch chart"><div class="tracking-chart"><canvas id="chart" aria-label="Counted cross-stitch chart"></canvas><canvas class="stitch-marks" aria-hidden="true"></canvas></div></div><div id="legend"></div></details><div class="actions"><button id="save-pattern" class="primary">Save as project</button><button id="download" class="secondary">Save PNG</button></div><div class="export-help" hidden><a class="secondary export-open" target="_blank" rel="noopener">Download file</a><p>On iPhone, touch and hold the image below and choose Save to Photos if offered.</p><img class="export-image" alt="PNG of your pattern"></div></div></section>
   </div>
 </section>
 </main>

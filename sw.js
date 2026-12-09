@@ -1,13 +1,13 @@
 const base = self.registration.scope;
 const cachePrefix = `stitch-journal:${base}:`;
-const version = 5;
+const version = 6;
 const cacheName = `${cachePrefix}${version}`;
 const files = [
   './index.html',
-  './styles.css?v=5',
-  './app.js?v=5',
-  './patterns.js?v=5',
-  './stitch-guide.js?v=5',
+  './styles.css?v=6',
+  './app.js?v=6',
+  './patterns.js?v=6',
+  './stitch-guide.js?v=6',
   './manifest.webmanifest',
   './assets/wildflowers.jpg',
   './assets/fern.jpg',
